@@ -1,1137 +1,173 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Daily Planner Tracker</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+<meta charset="UTF-8">
+<title>Block Planner</title>
 
-        body {
-            background-color: #111;
-            color: #eee;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            line-height: 1.6;
-            padding: 10px;
-            max-width: 1200px;
-            margin: 0 auto;
-        }
+<!-- jsPDF -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
-        .container {
-            display: flex;
-            flex-direction: column;
-            min-height: 100vh;
-        }
+<style>
+body {
+    margin: 0;
+    padding: 20px;
+    background: #0b0b0b;
+    color: #eaeaea;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+}
 
-        header {
-            margin-bottom: 20px;
-            padding-bottom: 15px;
-            border-bottom: 1px solid #333;
-        }
+h1 {
+    font-size: 18px;
+    font-weight: 500;
+    margin-bottom: 12px;
+}
 
-        h1 {
-            text-align: center;
-            margin-bottom: 20px;
-            color: #fff;
-        }
+.section {
+    margin-bottom: 14px;
+}
 
-        .date-controls {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 10px;
-            margin-bottom: 15px;
-        }
+input, select {
+    background: #111;
+    border: 1px solid #333;
+    color: #eaeaea;
+    padding: 8px;
+    font-size: 14px;
+    border-radius: 4px;
+    outline: none;
+    width: 100%;
+}
 
-        .date-nav {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
+input::placeholder {
+    color: #777;
+}
 
-        .nav-btn {
-            background: #333;
-            color: white;
-            border: 1px solid #444;
-            padding: 8px 15px;
-            border-radius: 4px;
-            cursor: pointer;
-            font-size: 16px;
-        }
+button {
+    background: #1c1c1c;
+    color: #eaeaea;
+    border: 1px solid #333;
+    padding: 8px 12px;
+    font-size: 14px;
+    border-radius: 4px;
+    cursor: pointer;
+}
 
-        .nav-btn:hover {
-            background: #444;
-        }
+button:hover {
+    background: #2a2a2a;
+}
 
-        #currentDate {
-            font-size: 18px;
-            font-weight: bold;
-            min-width: 150px;
-            text-align: center;
-        }
+.row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
 
-        .pdf-buttons {
-            display: flex;
-            gap: 10px;
-            flex-wrap: wrap;
-            justify-content: center;
-            margin-top: 10px;
-        }
+.log {
+    margin-top: 10px;
+    max-height: 60vh;
+    overflow-y: auto;
+    border-top: 1px solid #222;
+    padding-top: 10px;
+    font-size: 14px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+}
 
-        .pdf-btn {
-            background: #0066cc;
-            color: white;
-            border: none;
-            padding: 10px 20px;
-            border-radius: 4px;
-            cursor: pointer;
-            font-weight: bold;
-        }
-
-        .pdf-btn:hover {
-            background: #0052a3;
-        }
-
-        .tracking-area {
-            flex: 1;
-            overflow-y: auto;
-            margin-bottom: 20px;
-            border: 1px solid #333;
-            border-radius: 4px;
-        }
-
-        .table-container {
-            overflow-x: auto;
-        }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-        }
-
-        th {
-            background-color: #222;
-            color: white;
-            padding: 12px 8px;
-            text-align: left;
-            border-bottom: 2px solid #333;
-            position: sticky;
-            top: 0;
-            z-index: 10;
-        }
-
-        td {
-            padding: 8px;
-            border-bottom: 1px solid #333;
-        }
-
-        .time-cell {
-            width: 100px;
-            font-weight: bold;
-            color: #4fc3f7;
-            vertical-align: top;
-            padding-top: 12px;
-            white-space: nowrap;
-        }
-
-        .activity-cell {
-            width: calc(100% - 100px);
-            position: relative;
-        }
-
-        textarea {
-            width: 100%;
-            min-height: 80px;
-            background: #222;
-            color: white;
-            border: 1px solid #444;
-            border-radius: 4px;
-            padding: 8px 40px 8px 8px;
-            font-family: inherit;
-            font-size: 16px; /* Increased for better mobile experience */
-            resize: vertical;
-            touch-action: manipulation; /* Prevent zoom on focus */
-            font-size: 16px !important; /* Prevent iOS zoom */
-            max-height: 200px;
-        }
-
-        textarea:focus {
-            outline: none;
-            border-color: #4fc3f7;
-            box-shadow: 0 0 0 1px rgba(79, 195, 247, 0.2);
-            transform: none !important; /* Prevent any transform on focus */
-        }
-
-        /* Prevent iOS zoom */
-        @supports (-webkit-touch-callout: none) {
-            textarea {
-                font-size: 16px !important;
-            }
-        }
-
-        .planning-status {
-            display: inline-block;
-            width: 12px;
-            height: 12px;
-            border-radius: 50%;
-            margin-right: 8px;
-        }
-
-        .status-empty {
-            background-color: #666;
-        }
-
-        .status-planned {
-            background-color: #00c853;
-        }
-
-        .status-completed {
-            background-color: #2196f3;
-        }
-
-        footer {
-            text-align: center;
-            padding: 15px;
-            border-top: 1px solid #333;
-            color: #888;
-            font-size: 14px;
-        }
-
-        .empty-day {
-            text-align: center;
-            padding: 40px;
-            color: #888;
-        }
-
-        .start-day-btn {
-            background: #00c853;
-            color: white;
-            border: none;
-            padding: 12px 24px;
-            border-radius: 4px;
-            cursor: pointer;
-            font-size: 16px;
-            font-weight: bold;
-        }
-
-        .start-day-btn:hover {
-            background: #00b248;
-        }
-
-        /* Plus button styles */
-        .plus-btn {
-            position: absolute;
-            right: 8px;
-            top: 8px;
-            background: #333;
-            color: white;
-            border: 1px solid #444;
-            width: 30px;
-            height: 30px;
-            border-radius: 50%;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 18px;
-            z-index: 2;
-        }
-
-        .plus-btn:hover {
-            background: #444;
-            transform: scale(1.1);
-        }
-
-        .plus-btn.hidden {
-            display: none;
-        }
-
-        /* Calendar modal */
-        .calendar-modal {
-            display: none;
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0, 0, 0, 0.8);
-            z-index: 1000;
-            justify-content: center;
-            align-items: center;
-        }
-
-        .calendar-content {
-            background: #222;
-            padding: 20px;
-            border-radius: 8px;
-            width: 90%;
-            max-width: 400px;
-        }
-
-        .calendar-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 15px;
-        }
-
-        .calendar-grid {
-            display: grid;
-            grid-template-columns: repeat(7, 1fr);
-            gap: 5px;
-        }
-
-        .calendar-day {
-            padding: 10px;
-            text-align: center;
-            cursor: pointer;
-            border-radius: 4px;
-        }
-
-        .calendar-day:hover {
-            background: #333;
-        }
-
-        .calendar-day.selected {
-            background: #0066cc;
-            color: white;
-        }
-
-        .calendar-day.has-data {
-            border: 1px solid #00c853;
-        }
-
-        .weekday-header {
-            text-align: center;
-            padding: 5px;
-            color: #888;
-            font-size: 12px;
-        }
-
-        .time-navigation {
-            position: sticky;
-            top: 40px;
-            background: #111;
-            padding: 10px;
-            z-index: 5;
-            border-bottom: 1px solid #333;
-            display: flex;
-            gap: 10px;
-            flex-wrap: wrap;
-        }
-
-        .time-jump-btn {
-            background: #333;
-            color: white;
-            border: 1px solid #444;
-            padding: 5px 10px;
-            border-radius: 4px;
-            cursor: pointer;
-            font-size: 12px;
-        }
-
-        .time-jump-btn:hover {
-            background: #444;
-        }
-
-        /* Status selector */
-        .status-selector {
-            position: absolute;
-            right: 8px;
-            bottom: 8px;
-            display: flex;
-            gap: 5px;
-            z-index: 3;
-        }
-
-        .status-option {
-            width: 20px;
-            height: 20px;
-            border-radius: 50%;
-            border: 2px solid transparent;
-            cursor: pointer;
-        }
-
-        .status-option:hover {
-            transform: scale(1.2);
-        }
-
-        .status-option.selected {
-            border-color: white;
-        }
-
-        /* Completion percentage */
-        .completion-stats {
-            background: #222;
-            padding: 10px;
-            margin: 10px 0;
-            border-radius: 4px;
-            text-align: center;
-        }
-
-        .progress-bar {
-            height: 10px;
-            background: #333;
-            border-radius: 5px;
-            margin: 10px 0;
-            overflow: hidden;
-        }
-
-        .progress-fill {
-            height: 100%;
-            background: linear-gradient(90deg, #00c853, #4fc3f7);
-            transition: width 0.3s ease;
-        }
-
-        /* Mobile optimizations */
-        @media (max-width: 768px) {
-            .date-controls {
-                flex-direction: column;
-                align-items: stretch;
-            }
-            
-            .date-nav {
-                justify-content: center;
-                margin-bottom: 10px;
-            }
-            
-            .pdf-btn {
-                width: 100%;
-            }
-            
-            th, td {
-                padding: 6px 4px;
-            }
-            
-            textarea {
-                min-height: 100px;
-                font-size: 16px !important;
-                padding-right: 35px;
-            }
-            
-            .time-cell {
-                width: 70px;
-                font-size: 12px;
-            }
-            
-            .activity-cell {
-                width: calc(100% - 70px);
-            }
-            
-            .plus-btn {
-                width: 25px;
-                height: 25px;
-                font-size: 16px;
-                right: 5px;
-                top: 5px;
-            }
-            
-            .status-selector {
-                right: 5px;
-                bottom: 5px;
-            }
-        }
-
-        @media (max-width: 480px) {
-            body {
-                padding: 5px;
-            }
-            
-            .time-cell {
-                width: 60px;
-                font-size: 11px;
-            }
-            
-            .activity-cell {
-                width: calc(100% - 60px);
-            }
-        }
-
-        /* Scroll position preservation */
-        .tracking-area {
-            scroll-behavior: smooth;
-        }
-        
-        /* Data status indicator */
-        .data-status {
-            display: inline-block;
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            margin-left: 5px;
-        }
-        
-        .data-saved {
-            background-color: #00c853;
-        }
-        
-        .data-unsaved {
-            background-color: #ff9800;
-        }
-    </style>
+.footer {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+}
+</style>
 </head>
+
 <body>
-    <div class="container">
-        <header>
-            <h1>Daily Planner Tracker</h1>
-            
-            <div class="date-controls">
-                <div class="date-nav">
-                    <button class="nav-btn" id="prevDay">←</button>
-                    <div id="currentDate">Loading...</div>
-                    <button class="nav-btn" id="nextDay">→</button>
-                    <button class="nav-btn" id="todayBtn">Today</button>
-                    <button class="nav-btn" id="saveMemoryBtn" title="Remember current date">💾</button>
-                </div>
-                <button class="nav-btn" id="calendarBtn">📅 Calendar</button>
-            </div>
-            
-            <div class="completion-stats" id="completionStats">
-                <div>Day Completion: <span id="completionPercent">0%</span></div>
-                <div class="progress-bar">
-                    <div class="progress-fill" id="progressFill" style="width: 0%"></div>
-                </div>
-                <div><span id="completedSlots">0</span> of <span id="totalSlots">48</span> slots planned</div>
-            </div>
-            
-            <div class="pdf-buttons">
-                <button class="pdf-btn" id="dayPdfBtn">Day PDF</button>
-                <button class="pdf-btn" id="weekPdfBtn">Week PDF</button>
-                <button class="pdf-btn" id="monthPdfBtn">Month PDF</button>
-            </div>
-        </header>
 
-        <main class="tracking-area" id="trackingArea">
-            <div id="trackingContent">
-                <!-- Content will be loaded here -->
-                <div class="empty-day" id="emptyDayMessage">
-                    <p>No plans for this day yet.</p>
-                    <button class="start-day-btn" id="startDayBtn">Start Planning Day</button>
-                </div>
-            </div>
-        </main>
+<h1>2–3 Hour Planner</h1>
 
-        <footer>
-            <p>Data is stored in your browser. Clear browser data will delete all records.</p>
-            <p>Legend: <span class="planning-status status-empty"></span> Empty • 
-                       <span class="planning-status status-planned"></span> Planned • 
-                       <span class="planning-status status-completed"></span> Completed</p>
-        </footer>
-    </div>
+<div class="section">
+    <input id="timeBlock" placeholder="Time block (e.g. 16:00–18:00)">
+</div>
 
-    <!-- Calendar Modal -->
-    <div class="calendar-modal" id="calendarModal">
-        <div class="calendar-content">
-            <div class="calendar-header">
-                <button class="nav-btn" id="prevMonthBtn">←</button>
-                <h3 id="currentMonth">January 2024</h3>
-                <button class="nav-btn" id="nextMonthBtn">→</button>
-            </div>
-            <div class="calendar-grid" id="calendarDays">
-                <!-- Calendar days will be generated here -->
-            </div>
-            <div style="text-align: center; margin-top: 15px;">
-                <button class="nav-btn" id="closeCalendarBtn">Close</button>
-            </div>
-        </div>
-    </div>
+<div class="section">
+    <input id="task1" placeholder="Primary task">
+</div>
 
-    <!-- Include jsPDF library -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-    
-    <script>
-        // Global variables
-        let currentDate = new Date();
-        let plannerData = {};
-        let currentMonth = new Date();
-        const timeSlots = generateTimeSlots();
+<div class="section">
+    <input id="task2" placeholder="Secondary task">
+</div>
 
-        // Generate 30-minute time slots from 00:00 to 23:30
-        function generateTimeSlots() {
-            const slots = [];
-            for (let hour = 0; hour < 24; hour++) {
-                for (let minute of ['00', '30']) {
-                    const time = `${hour.toString().padStart(2, '0')}:${minute}`;
-                    slots.push(time);
-                }
-            }
-            return slots;
+<div class="row section">
+    <button onclick="addBlock()">Plan Block</button>
+    <button onclick="exportPDF()">Export PDF</button>
+    <button onclick="clearAll()">Clear All</button>
+</div>
+
+<div class="log" id="log"></div>
+
+<script>
+const logEl = document.getElementById("log");
+
+function loadBlocks() {
+    const blocks = JSON.parse(localStorage.getItem("plannerBlocks") || "[]");
+    logEl.textContent = blocks.join("\n\n");
+}
+
+function addBlock() {
+    const time = document.getElementById("timeBlock").value.trim();
+    const t1 = document.getElementById("task1").value.trim();
+    const t2 = document.getElementById("task2").value.trim();
+
+    if (!time || !t1 || !t2) return;
+
+    const block = 
+`${time}
+1) ${t1}
+2) ${t2}
+Status: ☐ done ☐ partial ☐ skipped`;
+
+    const blocks = JSON.parse(localStorage.getItem("plannerBlocks") || "[]");
+    blocks.push(block);
+    localStorage.setItem("plannerBlocks", JSON.stringify(blocks));
+
+    document.getElementById("timeBlock").value = "";
+    document.getElementById("task1").value = "";
+    document.getElementById("task2").value = "";
+
+    loadBlocks();
+}
+
+function exportPDF() {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF();
+
+    doc.setFont("courier");
+    doc.setFontSize(11);
+
+    const blocks = JSON.parse(localStorage.getItem("plannerBlocks") || "[]");
+    let y = 10;
+
+    blocks.forEach(b => {
+        const lines = doc.splitTextToSize(b, 180);
+        if (y + lines.length * 6 > 280) {
+            doc.addPage();
+            y = 10;
         }
+        doc.text(lines, 10, y);
+        y += lines.length * 6 + 6;
+    });
 
-        // Initialize
-        document.addEventListener('DOMContentLoaded', function() {
-            loadData();
-            setupEventListeners();
-            
-            // Load last viewed date or use today
-            const lastDate = localStorage.getItem('dailyPlannerLastDate');
-            if (lastDate) {
-                const parsedDate = new Date(lastDate);
-                if (!isNaN(parsedDate.getTime())) {
-                    currentDate = parsedDate;
-                }
-            }
-            
-            loadDate(currentDate);
-        });
+    doc.save("planner-log.pdf");
+}
 
-        // Load data from localStorage
-        function loadData() {
-            const savedData = localStorage.getItem('dailyPlannerData');
-            if (savedData) {
-                plannerData = JSON.parse(savedData);
-            }
-        }
+function clearAll() {
+    if (confirm("Clear all planned blocks?")) {
+        localStorage.removeItem("plannerBlocks");
+        loadBlocks();
+    }
+}
 
-        // Save data to localStorage
-        function saveData() {
-            localStorage.setItem('dailyPlannerData', JSON.stringify(plannerData));
-        }
+loadBlocks();
+</script>
 
-        // Save current date to localStorage
-        function saveCurrentDate() {
-            localStorage.setItem('dailyPlannerLastDate', currentDate.toISOString());
-        }
-
-        // Load specific date
-        function loadDate(date) {
-            const dateKey = formatDateKey(date);
-            document.getElementById('currentDate').textContent = formatDateDisplay(date);
-            
-            // Save current date
-            saveCurrentDate();
-            
-            // Load or create day data
-            if (!plannerData[dateKey]) {
-                plannerData[dateKey] = {};
-                timeSlots.forEach(slot => {
-                    plannerData[dateKey][slot] = {
-                        text: '',
-                        status: 'empty'
-                    };
-                });
-                saveData();
-            }
-            
-            renderDay();
-            updateCompletionStats();
-        }
-
-        // Format date as YYYY-MM-DD for storage
-        function formatDateKey(date) {
-            return date.toISOString().split('T')[0];
-        }
-
-        // Format date for display
-        function formatDateDisplay(date) {
-            return date.toLocaleDateString('en-US', { 
-                weekday: 'long', 
-                year: 'numeric', 
-                month: 'long', 
-                day: 'numeric' 
-            });
-        }
-
-        // Render the day's planning table
-        function renderDay() {
-            const dateKey = formatDateKey(currentDate);
-            const dayData = plannerData[dateKey];
-            const contentDiv = document.getElementById('trackingContent');
-            
-            if (!dayData || Object.keys(dayData).length === 0) {
-                document.getElementById('emptyDayMessage').style.display = 'block';
-                return;
-            }
-            
-            let html = '<div class="table-container"><table>';
-            html += '<thead><tr><th>Time</th><th>Status</th><th>Activity</th></tr></thead><tbody>';
-            
-            timeSlots.forEach(time => {
-                const slotData = dayData[time] || { text: '', status: 'empty' };
-                const statusClass = `status-${slotData.status}`;
-                const statusText = slotData.status.charAt(0).toUpperCase() + slotData.status.slice(1);
-                
-                html += `
-                    <tr>
-                        <td class="time-cell">${time}</td>
-                        <td>
-                            <span class="planning-status ${statusClass}"></span>
-                            <span class="status-text">${statusText}</span>
-                        </td>
-                        <td class="activity-cell">
-                            <textarea 
-                                data-time="${time}" 
-                                placeholder="Enter activity for ${time}..."
-                                oninput="updateSlot('${time}', this.value)"
-                                onfocus="handleTextareaFocus(event)"
-                            >${slotData.text}</textarea>
-                            <div class="status-selector">
-                                <div class="status-option status-empty ${slotData.status === 'empty' ? 'selected' : ''}" 
-                                     onclick="updateSlotStatus('${time}', 'empty')" 
-                                     title="Empty" 
-                                     style="background-color: #666"></div>
-                                <div class="status-option status-planned ${slotData.status === 'planned' ? 'selected' : ''}" 
-                                     onclick="updateSlotStatus('${time}', 'planned')" 
-                                     title="Planned" 
-                                     style="background-color: #00c853"></div>
-                                <div class="status-option status-completed ${slotData.status === 'completed' ? 'selected' : ''}" 
-                                     onclick="updateSlotStatus('${time}', 'completed')" 
-                                     title="Completed" 
-                                     style="background-color: #2196f3"></div>
-                            </div>
-                        </td>
-                    </tr>
-                `;
-            });
-            
-            html += '</tbody></table></div>';
-            contentDiv.innerHTML = html;
-            document.getElementById('emptyDayMessage').style.display = 'none';
-        }
-
-        // Handle textarea focus to prevent zoom
-        function handleTextareaFocus(event) {
-            // Prevent any automatic zoom by ensuring font size remains consistent
-            event.target.style.fontSize = '16px';
-            event.target.style.transform = 'none';
-            
-            // Optional: Scroll the textarea into view smoothly
-            setTimeout(() => {
-                event.target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            }, 100);
-        }
-
-        // Update slot text
-        function updateSlot(time, text) {
-            const dateKey = formatDateKey(currentDate);
-            if (!plannerData[dateKey]) {
-                plannerData[dateKey] = {};
-            }
-            
-            if (!plannerData[dateKey][time]) {
-                plannerData[dateKey][time] = { text: '', status: 'empty' };
-            }
-            
-            plannerData[dateKey][time].text = text;
-            if (text.trim() !== '' && plannerData[dateKey][time].status === 'empty') {
-                plannerData[dateKey][time].status = 'planned';
-            } else if (text.trim() === '' && plannerData[dateKey][time].status === 'planned') {
-                plannerData[dateKey][time].status = 'empty';
-            }
-            
-            saveData();
-            updateCompletionStats();
-            
-            // Update status display without popup
-            updateStatusDisplay(time);
-        }
-
-        // Update slot status
-        function updateSlotStatus(time, status) {
-            const dateKey = formatDateKey(currentDate);
-            if (!plannerData[dateKey] || !plannerData[dateKey][time]) {
-                return;
-            }
-            
-            plannerData[dateKey][time].status = status;
-            saveData();
-            updateCompletionStats();
-            
-            // Update the UI
-            const row = document.querySelector(`textarea[data-time="${time}"]`).closest('tr');
-            if (row) {
-                const statusSpan = row.querySelector('.status-text');
-                const statusText = status.charAt(0).toUpperCase() + status.slice(1);
-                statusSpan.textContent = statusText;
-                
-                // Update status indicator
-                const statusIndicator = row.querySelector('.planning-status');
-                statusIndicator.className = `planning-status status-${status}`;
-                
-                // Update selector
-                const selector = row.querySelector('.status-selector');
-                selector.querySelectorAll('.status-option').forEach(option => {
-                    option.classList.remove('selected');
-                });
-                selector.querySelector(`.status-${status}`).classList.add('selected');
-            }
-        }
-
-        // Update completion statistics
-        function updateCompletionStats() {
-            const dateKey = formatDateKey(currentDate);
-            if (!plannerData[dateKey]) return;
-            
-            let planned = 0;
-            let completed = 0;
-            let total = timeSlots.length;
-            
-            Object.values(plannerData[dateKey]).forEach(slot => {
-                if (slot.status === 'planned') planned++;
-                if (slot.status === 'completed') completed++;
-            });
-            
-            const plannedPercent = Math.round((planned / total) * 100);
-            const completedPercent = Math.round((completed / total) * 100);
-            const totalPlanned = planned + completed;
-            
-            document.getElementById('completionPercent').textContent = `${plannedPercent}%`;
-            document.getElementById('progressFill').style.width = `${plannedPercent}%`;
-            document.getElementById('completedSlots').textContent = totalPlanned;
-            document.getElementById('totalSlots').textContent = total;
-        }
-
-        // Update status display without popup
-        function updateStatusDisplay(time) {
-            // No popup - just silently update
-            const dateKey = formatDateKey(currentDate);
-            const slotData = plannerData[dateKey][time];
-            
-            if (slotData && slotData.text.trim() !== '' && slotData.status === 'empty') {
-                updateSlotStatus(time, 'planned');
-            }
-        }
-
-        // Setup event listeners
-        function setupEventListeners() {
-            // Date navigation
-            document.getElementById('prevDay').addEventListener('click', () => {
-                currentDate.setDate(currentDate.getDate() - 1);
-                loadDate(currentDate);
-            });
-            
-            document.getElementById('nextDay').addEventListener('click', () => {
-                currentDate.setDate(currentDate.getDate() + 1);
-                loadDate(currentDate);
-            });
-            
-            document.getElementById('todayBtn').addEventListener('click', () => {
-                currentDate = new Date();
-                loadDate(currentDate);
-            });
-            
-            document.getElementById('saveMemoryBtn').addEventListener('click', function() {
-                saveCurrentDate();
-                this.style.backgroundColor = '#00c853';
-                setTimeout(() => {
-                    this.style.backgroundColor = '#333';
-                }, 1000);
-            });
-            
-            // Calendar modal
-            document.getElementById('calendarBtn').addEventListener('click', showCalendar);
-            document.getElementById('closeCalendarBtn').addEventListener('click', hideCalendar);
-            document.getElementById('prevMonthBtn').addEventListener('click', () => {
-                currentMonth.setMonth(currentMonth.getMonth() - 1);
-                renderCalendar();
-            });
-            document.getElementById('nextMonthBtn').addEventListener('click', () => {
-                currentMonth.setMonth(currentMonth.getMonth() + 1);
-                renderCalendar();
-            });
-            
-            // PDF generation
-            document.getElementById('dayPdfBtn').addEventListener('click', generateDayPDF);
-            document.getElementById('weekPdfBtn').addEventListener('click', generateWeekPDF);
-            document.getElementById('monthPdfBtn').addEventListener('click', generateMonthPDF);
-            
-            // Start day button
-            document.getElementById('startDayBtn').addEventListener('click', () => {
-                renderDay();
-            });
-            
-            // Close calendar when clicking outside
-            document.getElementById('calendarModal').addEventListener('click', (e) => {
-                if (e.target.id === 'calendarModal') {
-                    hideCalendar();
-                }
-            });
-        }
-
-        // Calendar functions
-        function showCalendar() {
-            currentMonth = new Date(currentDate);
-            renderCalendar();
-            document.getElementById('calendarModal').style.display = 'flex';
-        }
-
-        function hideCalendar() {
-            document.getElementById('calendarModal').style.display = 'none';
-        }
-
-        function renderCalendar() {
-            const monthYear = currentMonth.toLocaleDateString('en-US', { 
-                month: 'long', 
-                year: 'numeric' 
-            });
-            document.getElementById('currentMonth').textContent = monthYear;
-            
-            const firstDay = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), 1);
-            const lastDay = new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 0);
-            
-            let calendarHTML = '';
-            
-            // Weekday headers
-            const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-            weekdays.forEach(day => {
-                calendarHTML += `<div class="weekday-header">${day}</div>`;
-            });
-            
-            // Empty cells for days before the first day of month
-            const firstDayOfWeek = firstDay.getDay();
-            for (let i = 0; i < firstDayOfWeek; i++) {
-                calendarHTML += '<div class="calendar-day"></div>';
-            }
-            
-            // Days of the month
-            for (let day = 1; day <= lastDay.getDate(); day++) {
-                const date = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), day);
-                const dateKey = formatDateKey(date);
-                const hasData = plannerData[dateKey] && Object.values(plannerData[dateKey]).some(slot => 
-                    slot.text.trim() !== '' || slot.status !== 'empty'
-                );
-                const isSelected = formatDateKey(date) === formatDateKey(currentDate);
-                const isToday = formatDateKey(date) === formatDateKey(new Date());
-                
-                let dayClass = 'calendar-day';
-                if (isSelected) dayClass += ' selected';
-                if (hasData) dayClass += ' has-data';
-                if (isToday) dayClass += ' today';
-                
-                calendarHTML += `
-                    <div class="${dayClass}" data-date="${dateKey}">
-                        ${day}
-                    </div>
-                `;
-            }
-            
-            document.getElementById('calendarDays').innerHTML = calendarHTML;
-            
-            // Add click event to calendar days
-            document.querySelectorAll('.calendar-day[data-date]').forEach(day => {
-                day.addEventListener('click', () => {
-                    const dateKey = day.getAttribute('data-date');
-                    currentDate = new Date(dateKey);
-                    loadDate(currentDate);
-                    hideCalendar();
-                });
-            });
-        }
-
-        // PDF Generation Functions
-        function generateDayPDF() {
-            const { jsPDF } = window.jspdf;
-            const doc = new jsPDF({
-                orientation: 'portrait',
-                unit: 'mm',
-                format: 'a4'
-            });
-            
-            // Set minimal margins
-            const margin = 5;
-            let yPos = margin;
-            
-            // Add date header
-            doc.setFontSize(16);
-            doc.text(formatDateDisplay(currentDate), margin, yPos);
-            yPos += 10;
-            
-            // Add table headers
-            doc.setFontSize(10);
-            const colWidths = [15, 25, 150]; // Adjusted for minimal margins
-            const headers = ['Time', 'Status', 'Activity'];
-            
-            // Draw headers
-            let xPos = margin;
-            headers.forEach((header, index) => {
-                doc.text(header, xPos, yPos);
-                xPos += colWidths[index];
-            });
-            yPos += 5;
-            
-            // Draw line under headers
-            doc.line(margin, yPos, margin + colWidths.reduce((a, b) => a + b, 0), yPos);
-            yPos += 2;
-            
-            // Add data rows
-            const dateKey = formatDateKey(currentDate);
-            const dayData = plannerData[dateKey];
-            
-            if (dayData) {
-                timeSlots.forEach(time => {
-                    if (yPos > 280) { // Page break check
-                        doc.addPage();
-                        yPos = margin;
-                    }
-                    
-                    const slotData = dayData[time] || { text: '', status: 'empty' };
-                    const statusText = slotData.status.charAt(0).toUpperCase() + slotData.status.slice(1);
-                    
-                    // Time column
-                    doc.text(time, margin, yPos);
-                    
-                    // Status column
-                    doc.text(statusText, margin + colWidths[0], yPos);
-                    
-                    // Activity column (with word wrap)
-                    const activityText = slotData.text || '';
-                    const lines = doc.splitTextToSize(activityText, colWidths[2] - 2);
-                    
-                    if (lines.length > 1) {
-                        // First line
-                        doc.text(lines[0], margin + colWidths[0] + colWidths[1], yPos);
-                        yPos += 5;
-                        
-                        // Remaining lines
-                        for (let i = 1; i < lines.length; i++) {
-                            if (yPos > 280) {
-                                doc.addPage();
-                                yPos = margin;
-                            }
-                            doc.text(lines[i], margin + colWidths[0] + colWidths[1], yPos);
-                            yPos += 5;
-                        }
-                    } else {
-                        doc.text(activityText, margin + colWidths[0] + colWidths[1], yPos);
-                        yPos += 5;
-                    }
-                    
-                    yPos += 2; // Spacing between rows
-                });
-            }
-            
-            // Save the PDF
-            doc.save(`Daily-Planner-${formatDateKey(currentDate)}.pdf`);
-        }
-
-        function generateWeekPDF() {
-            const { jsPDF } = window.jspdf;
-            const doc = new jsPDF({
-                orientation: 'landscape',
-                unit: 'mm',
-                format: 'a4'
-            });
-            
-            const margin = 5;
-            let yPos = margin;
-            
-            // Calculate week start and end
-            const weekStart = new Date(currentDate);
-            weekStart.setDate(currentDate.getDate() - currentDate.getDay());
-            
-            // Add week header
-            doc.setFontSize(14);
-            const weekEnd = new Date(weekStart);
-            weekEnd.setDate(weekStart.getDate() + 6);
-            const weekRange = `${weekStart.toLocaleDateString()} - ${weekEnd.toLocaleDateString()}`;
-            doc.text(`Week: ${weekRange}`, margin, yPos);
-            yPos += 8;
-            
-            // Generate for each day of the week
-            for (let i = 0; i < 7; i++) {
-                const dayDate = new Date(weekStart);
-                dayDate.setDate(weekStart.getDate() + i);
-                const dateKey = formatDateKey(dayDate);
-                
-                // Add day header
-                if (yPos > 190) {
-                    doc.addPage();
-                    yPos = margin;
-                }
-                
-                doc.setFontSize(12);
-                doc.text(dayDate.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }), margin, yPos);
-                yPos += 5;
-                
-                // Add mini table for the day
-                const dayData = plannerData[dateKey];
-                if (dayData) {
-                    doc.setFontSize(8);
-                    
-                    // Only show slots with content
-                    const activeSlots = timeSlots.filter(time => {
-                        const slot = dayData[time];
-                        return slot && (slot.text.trim() !== '' || slot.status !== 'empty');
-                    });
-                    
-                    if (activeSlots.length > 0) {
-                        activeSlots.forEach(time => {
-                            const slotData = dayData[time];
-                            const statusText = slotData.status.charAt(0).toUpperCase();
-                            doc.text(`${time} [${statusText}]: ${slotData.text.substring(0, 40)}${slotData.text.length > 40 ? '...' : ''}`, margin, yPos);
-                            yPos += 4;
-                        });
-                    } else {
-                        doc.text('No activities planned', margin, yPos);
-                        yPos += 4;
-                    }
-                }
-                
-                yPos += 4; // Spacing between days
-            }
-            
-            doc.save(`Weekly-Planner-${formatDateKey(weekStart)}.pdf`);
-        }
-
-        function generateMonthPDF() {
-            const { jsPDF } = window.jspdf;
-            const doc = new jsPDF({
-                orientation: 'landscape',
-                unit: 'mm',
-                format: 'a4'
-            });
-            
-            const margin = 5;
-            let yPos = margin;
-            
-            // Month header
-            doc.setFontSize(16);
-            const monthYear = currentDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
-            doc.text(`Monthly Overview - ${monthYear}`, margin, yPos);
-            yPos += 10;
-            
-            // Get first and last day of month
-            const firstDay = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
-            const lastDay = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0);
-            
-            // Generate summary for each day
-            let currentDay = new Date(firstDay);
-            doc.setFontSize(10);
-            
-            while (currentDay <= lastDay) {
-                if (yPos > 190) {
-                    doc.addPage();
-                    yPos = margin;
-                }
-                
-                const dateKey = formatDateKey(currentDay);
-                const dayData = plannerData[dateKey];
-                
-                // Count activities
-                let plannedCount = 0;
-                let completedCount = 0;
-                
-                if (dayData) {
-                    Object.values(dayData).forEach(slot => {
-                        if (slot.status === 'planned') plannedCount++;
-                        if (slot.status === 'completed') completedCount++;
-                    });
-                }
-                
-                const dayStr = currentDay.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric' });
-                doc.text(`${dayStr}: ${plannedCount} planned, ${completedCount} completed`, margin, yPos);
-                yPos += 5;
-                
-                currentDay.setDate(currentDay.getDate() + 1);
-            }
-            
-            doc.save(`Monthly-Planner-${currentDate.getFullYear()}-${(currentDate.getMonth() + 1).toString().padStart(2, '0')}.pdf`);
-        }
-    </script>
 </body>
 </html>
