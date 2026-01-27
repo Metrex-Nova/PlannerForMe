@@ -1,172 +1,162 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<title>Block Planner</title>
+<meta charset="UTF-8" />
+<title>Plan–Execution Log</title>
 
-<!-- jsPDF -->
+<!-- jsPDF CDN -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
 <style>
-body {
-    margin: 0;
-    padding: 20px;
-    background: #0b0b0b;
-    color: #eaeaea;
-    font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-}
+    body {
+        margin: 0;
+        padding: 20px;
+        background: #0b0b0b;
+        color: #eaeaea;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    }
 
-h1 {
-    font-size: 18px;
-    font-weight: 500;
-    margin-bottom: 12px;
-}
+    h1 {
+        font-size: 18px;
+        font-weight: 500;
+        margin-bottom: 12px;
+    }
 
-.section {
-    margin-bottom: 14px;
-}
+    .input-row {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 12px;
+        flex-wrap: wrap;
+    }
 
-input, select {
-    background: #111;
-    border: 1px solid #333;
-    color: #eaeaea;
-    padding: 8px;
-    font-size: 14px;
-    border-radius: 4px;
-    outline: none;
-    width: 100%;
-}
+    input {
+        background: #111;
+        border: 1px solid #333;
+        color: #eaeaea;
+        padding: 8px;
+        font-size: 14px;
+        border-radius: 4px;
+        outline: none;
+    }
 
-input::placeholder {
-    color: #777;
-}
+    input::placeholder {
+        color: #777;
+    }
 
-button {
-    background: #1c1c1c;
-    color: #eaeaea;
-    border: 1px solid #333;
-    padding: 8px 12px;
-    font-size: 14px;
-    border-radius: 4px;
-    cursor: pointer;
-}
+    button {
+        background: #1c1c1c;
+        color: #eaeaea;
+        border: 1px solid #333;
+        padding: 8px 12px;
+        font-size: 14px;
+        border-radius: 4px;
+        cursor: pointer;
+    }
 
-button:hover {
-    background: #2a2a2a;
-}
+    button:hover {
+        background: #2a2a2a;
+    }
 
-.row {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-}
+    .log {
+        margin-top: 10px;
+        max-height: 60vh;
+        overflow-y: auto;
+        border-top: 1px solid #222;
+        padding-top: 10px;
+        font-size: 14px;
+        line-height: 1.6;
+        white-space: pre-wrap;
+    }
 
-.log {
-    margin-top: 10px;
-    max-height: 60vh;
-    overflow-y: auto;
-    border-top: 1px solid #222;
-    padding-top: 10px;
-    font-size: 14px;
-    line-height: 1.6;
-    white-space: pre-wrap;
-}
-
-.footer {
-    display: flex;
-    gap: 8px;
-    margin-top: 10px;
-}
+    .footer {
+        margin-top: 12px;
+        display: flex;
+        gap: 8px;
+    }
 </style>
 </head>
 
 <body>
 
-<h1>2–3 Hour Planner</h1>
+<h1>Plan–Execution Log</h1>
 
-<div class="section">
-    <input id="timeBlock" placeholder="Time block (e.g. 16:00–18:00)">
+<div class="input-row">
+    <input id="time" placeholder="Time (e.g. 18:40)" />
+    <input id="plan" placeholder="Plan" />
+    <input id="execution" placeholder="Execution" />
+    <input id="duration" placeholder="Duration (optional)" />
+    <button onclick="addEntry()">Add</button>
 </div>
 
-<div class="section">
-    <input id="task1" placeholder="Primary task">
-</div>
-
-<div class="section">
-    <input id="task2" placeholder="Secondary task">
-</div>
-
-<div class="row section">
-    <button onclick="addBlock()">Plan Block</button>
+<div class="footer">
     <button onclick="exportPDF()">Export PDF</button>
-    <button onclick="clearAll()">Clear All</button>
+    <button onclick="clearLog()">Clear All</button>
 </div>
 
 <div class="log" id="log"></div>
 
 <script>
-const logEl = document.getElementById("log");
+    const logEl = document.getElementById("log");
 
-function loadBlocks() {
-    const blocks = JSON.parse(localStorage.getItem("plannerBlocks") || "[]");
-    logEl.textContent = blocks.join("\n\n");
-}
-
-function addBlock() {
-    const time = document.getElementById("timeBlock").value.trim();
-    const t1 = document.getElementById("task1").value.trim();
-    const t2 = document.getElementById("task2").value.trim();
-
-    if (!time || !t1 || !t2) return;
-
-    const block = 
-`${time}
-1) ${t1}
-2) ${t2}
-Status: ☐ done ☐ partial ☐ skipped`;
-
-    const blocks = JSON.parse(localStorage.getItem("plannerBlocks") || "[]");
-    blocks.push(block);
-    localStorage.setItem("plannerBlocks", JSON.stringify(blocks));
-
-    document.getElementById("timeBlock").value = "";
-    document.getElementById("task1").value = "";
-    document.getElementById("task2").value = "";
-
-    loadBlocks();
-}
-
-function exportPDF() {
-    const { jsPDF } = window.jspdf;
-    const doc = new jsPDF();
-
-    doc.setFont("courier");
-    doc.setFontSize(11);
-
-    const blocks = JSON.parse(localStorage.getItem("plannerBlocks") || "[]");
-    let y = 10;
-
-    blocks.forEach(b => {
-        const lines = doc.splitTextToSize(b, 180);
-        if (y + lines.length * 6 > 280) {
-            doc.addPage();
-            y = 10;
-        }
-        doc.text(lines, 10, y);
-        y += lines.length * 6 + 6;
-    });
-
-    doc.save("planner-log.pdf");
-}
-
-function clearAll() {
-    if (confirm("Clear all planned blocks?")) {
-        localStorage.removeItem("plannerBlocks");
-        loadBlocks();
+    function loadLog() {
+        const entries = JSON.parse(localStorage.getItem("planExecLog") || "[]");
+        logEl.textContent = entries.join("\n");
     }
-}
 
-loadBlocks();
+    function addEntry() {
+        const time = document.getElementById("time").value.trim();
+        const plan = document.getElementById("plan").value.trim();
+        const execution = document.getElementById("execution").value.trim();
+        const duration = document.getElementById("duration").value.trim();
+
+        if (!time || !plan || !execution) return;
+
+        const entry = duration
+            ? `${time} — ${plan} — ${execution} — ${duration}`
+            : `${time} — ${plan} — ${execution}`;
+
+        const entries = JSON.parse(localStorage.getItem("planExecLog") || "[]");
+        entries.push(entry);
+        localStorage.setItem("planExecLog", JSON.stringify(entries));
+
+        document.getElementById("time").value = "";
+        document.getElementById("plan").value = "";
+        document.getElementById("execution").value = "";
+        document.getElementById("duration").value = "";
+
+        loadLog();
+    }
+
+    function exportPDF() {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF();
+
+        doc.setFont("courier");
+        doc.setFontSize(11);
+
+        const entries = JSON.parse(localStorage.getItem("planExecLog") || "[]");
+        let y = 10;
+
+        entries.forEach(line => {
+            if (y > 280) {
+                doc.addPage();
+                y = 10;
+            }
+            doc.text(line, 10, y);
+            y += 7;
+        });
+
+        doc.save("plan-execution-log.pdf");
+    }
+
+    function clearLog() {
+        if (confirm("Clear all entries?")) {
+            localStorage.removeItem("planExecLog");
+            loadLog();
+        }
+    }
+
+    loadLog();
 </script>
 
 </body>
